@@ -207,10 +207,10 @@ std::string Database::hash(const std::string& password, const std::string& salt)
     return encoded.str();
 }
 
-// Opens, validates, and migrates the SQLite database.
+// Opens the local SQLite database, creating it on first run when needed.
 Database::Database() : Database(std::filesystem::path(PHONEBANK_DATA_DIR)) {}
 
-// Opens, validates, and migrates the SQLite database.
+// Opens the local SQLite database, creates its schema on first run, and migrates old data.
 Database::Database(const std::filesystem::path& dataDirectory) {
     std::error_code pathError;
     const auto absoluteDirectory =
@@ -220,8 +220,17 @@ Database::Database(const std::filesystem::path& dataDirectory) {
                                  pathError.message());
     databasePath = absoluteDirectory / "bank.db";
     const auto schemaPath = absoluteDirectory / "schema.sql";
-    if (!std::filesystem::is_regular_file(databasePath, pathError) || pathError)
-        throw std::runtime_error("Existing SQLite database not found: " + databasePath.string());
+    const bool databaseExisted = std::filesystem::exists(databasePath, pathError);
+    if (pathError)
+        throw std::runtime_error("Unable to check the SQLite database path: " +
+                                 pathError.message());
+    if (databaseExisted &&
+        !std::filesystem::is_regular_file(databasePath, pathError))
+        throw std::runtime_error("SQLite database path is not a regular file: " +
+                                 databasePath.string());
+    if (pathError)
+        throw std::runtime_error("Unable to check the SQLite database file: " +
+                                 pathError.message());
     if (!std::filesystem::is_regular_file(schemaPath, pathError) || pathError)
         throw std::runtime_error("Database schema not found: " + schemaPath.string());
 
@@ -233,7 +242,8 @@ Database::Database(const std::filesystem::path& dataDirectory) {
 
     std::cout << "Using SQLite database: " << databasePath.string() << std::endl;
     const int openResult = sqlite3_open_v2(databasePath.string().c_str(), &db,
-                                           SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX,
+                                           SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
+                                               SQLITE_OPEN_FULLMUTEX,
                                            nullptr);
     if (openResult != SQLITE_OK) {
         const std::string error = db ? sqlite3_errmsg(db) : sqlite3_errstr(openResult);
@@ -248,7 +258,7 @@ Database::Database(const std::filesystem::path& dataDirectory) {
         const auto version = query("PRAGMA user_version");
         if (version.empty())
             throw std::runtime_error("Unable to read SQLite schema version.");
-        if (std::stoi(version[0][0]) < 1)
+        if (databaseExisted && std::stoi(version[0][0]) < 1)
             // Copies and integrity-checks the database before migration.
             CreateVerifiedBackup(db, databasePath);
         exec(schema.str());

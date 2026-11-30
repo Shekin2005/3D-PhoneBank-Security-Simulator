@@ -84,6 +84,33 @@ int main(int argc, char** argv) {
         std::filesystem::copy_file(
             std::filesystem::path(argv[1]) / "schema.sql",
             testDirectory / "schema.sql");
+
+        const auto freshDirectory = testDirectory / "fresh-install";
+        std::filesystem::create_directories(freshDirectory);
+        std::filesystem::copy_file(
+            std::filesystem::path(argv[1]) / "schema.sql",
+            freshDirectory / "schema.sql");
+        {
+            Database freshInstall(freshDirectory);
+            Require(std::filesystem::is_regular_file(freshDirectory / "bank.db"),
+                    "A fresh install did not create its local database.");
+            Require(freshInstall.query("SELECT COUNT(*) FROM users")[0][0] == "0",
+                    "A fresh install unexpectedly contains customer records.");
+            Require(freshInstall.accountProducts().size() == 8,
+                    "A fresh install did not load the configured account products.");
+            Require(freshInstall.registerUser(
+                        "Fresh Install Test", "fresh-install-test", "Secret#907"),
+                    "A customer could not register in a fresh-install database.");
+        }
+        {
+            Database reopenedFreshInstall(freshDirectory);
+            const int freshUserId =
+                reopenedFreshInstall.login("fresh-install-test", "Secret#907");
+            Require(freshUserId > 0 &&
+                    reopenedFreshInstall.accounts(freshUserId).size() == 2,
+                    "Fresh-install customer data did not persist after reopening.");
+        }
+
         CreateLegacyDatabase(testDirectory / "bank.db");
 
         int newUserId = 0;

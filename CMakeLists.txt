@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(PHONEBANK_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH
     "Directory containing the existing bank.db and schema.sql")
 get_filename_component(PHONEBANK_DATA_DIR "${PHONEBANK_DATA_DIR}" ABSOLUTE)
+option(PHONEBANK_PORTABLE_RUNTIME
+    "Store the database beside the executable and load schema.sql from there" OFF)
 find_package(SQLite3 REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(raylib CONFIG REQUIRED)
@@ -29,8 +31,15 @@ add_executable(PhoneBank
     UIComponents.cpp
 )
 target_include_directories(PhoneBank PRIVATE "${raylib_INCLUDE_DIR}")
-target_compile_definitions(PhoneBank PRIVATE
-    PHONEBANK_DATA_DIR="${PHONEBANK_DATA_DIR}")
+if(PHONEBANK_PORTABLE_RUNTIME)
+    if(NOT WIN32)
+        message(FATAL_ERROR "PHONEBANK_PORTABLE_RUNTIME is supported only on Windows.")
+    endif()
+    target_compile_definitions(PhoneBank PRIVATE PHONEBANK_PORTABLE_RUNTIME=1)
+else()
+    target_compile_definitions(PhoneBank PRIVATE
+        PHONEBANK_DATA_DIR="${PHONEBANK_DATA_DIR}")
+endif()
 
 if(TARGET SQLite3::SQLite3)
     set(PHONEBANK_SQLITE_TARGET SQLite3::SQLite3)

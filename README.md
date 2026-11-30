@@ -40,13 +40,22 @@ Run the text-based banking interface:
 
 Requirements: CMake 3.16+, a C++17 compiler, raylib, SQLite, and OpenSSL Crypto. CMake configuration finds the installed dependencies and builds the application and database tests.
 
+## Download and run the Windows release
+
+1. Open the repository's **Releases** page and download `PhoneBankSimulator-Windows-x64.zip`.
+2. Extract the entire ZIP into a writable folder, such as a folder under Documents. Keep `PhoneBank.exe`, `schema.sql`, and all included DLL and license files together.
+3. Run `PhoneBank.exe`. The portable release loads `schema.sql` and creates or opens `bank.db` beside the executable; no compiler or MSYS2 installation is needed.
+4. On first run, register a fictional customer. The local database keeps registrations and transactions when you close and reopen the application.
+
+The database is specific to the extracted folder and is not included in the release ZIP. Copy the whole extracted folder to move the application and its saved data together. Back up `bank.db` privately; do not upload it because it contains customer data and password hashes.
+
 ## Database and customer persistence
 
 The database contains customer records and must stay local to each user. For privacy, this repository intentionally does **not** contain the working `bank.db`; do not commit a database containing real names, usernames, password hashes, balances, or transaction history.
 
 On the first launch, the application creates a local `bank.db` in the configured data directory, applies `schema.sql`, and loads the fictional account-product configuration. New registrations, accounts, transfers, and activity are then saved there and remain available after restarting the application.
 
-By default, the data directory is the project root, even when the executable is run from `build`. The application prints the full database path at startup. Existing databases are opened without being replaced; older schemas are migrated with a verified pre-migration backup. Keep private backups of any existing database.
+In development builds, the data directory defaults to the project root, even when the executable is run from `build`; `PHONEBANK_DATA_DIR` can override it. The portable Windows release instead resolves its directory from the running executable, so it does not depend on the source checkout or the build computer's directory structure. The application prints the full database path at startup. Existing databases are opened without being replaced; older schemas are migrated with a verified pre-migration backup. Keep private backups of any existing database.
 
 To use another data directory, configure CMake with `-DPHONEBANK_DATA_DIR=<absolute-path>`. Keep `schema.sql` in that directory. Different data directories contain different customer records.
 

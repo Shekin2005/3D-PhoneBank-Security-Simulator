@@ -20,7 +20,28 @@
 #include <string>
 #include <utility>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace {
+
+#ifdef PHONEBANK_PORTABLE_RUNTIME
+// Finds the directory containing the running Windows executable.
+std::filesystem::path ExecutableDirectory() {
+    std::wstring executablePath(32768, L'\0');
+    const DWORD pathLength = GetModuleFileNameW(
+        nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
+    if (pathLength == 0 ||
+        pathLength >= static_cast<DWORD>(executablePath.size()))
+        throw std::runtime_error("Unable to resolve the executable directory.");
+    executablePath.resize(pathLength);
+    return std::filesystem::path(executablePath).parent_path();
+}
+#endif
 
 // Checks whether an existing SQLite table contains a named column.
 bool HasColumn(sqlite3* db, const std::string& table, const std::string& column) {
@@ -127,7 +148,7 @@ void CreateVerifiedBackup(sqlite3* source, const std::filesystem::path& database
              std::to_string(now) + "-" + std::to_string(attempt) + ".bak");
         if (std::filesystem::exists(backupPath))
             continue;
-        openResult = sqlite3_open_v2(backupPath.string().c_str(), &backupDb,
+        openResult = sqlite3_open_v2(backupPath.u8string().c_str(), &backupDb,
                                      SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
                                          SQLITE_OPEN_EXCLUSIVE,
                                      nullptr);
@@ -161,7 +182,7 @@ void CreateVerifiedBackup(sqlite3* source, const std::filesystem::path& database
         throw std::runtime_error("Unable to close the pre-migration backup.");
 
     sqlite3* verificationDb = nullptr;
-    if (sqlite3_open_v2(backupPath.string().c_str(), &verificationDb,
+    if (sqlite3_open_v2(backupPath.u8string().c_str(), &verificationDb,
                         SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK) {
         const std::string error = verificationDb ? sqlite3_errmsg(verificationDb) :
                                                    "unknown SQLite error";
@@ -183,7 +204,7 @@ void CreateVerifiedBackup(sqlite3* source, const std::filesystem::path& database
     sqlite3_close(verificationDb);
     if (!valid)
         throw std::runtime_error("Pre-migration backup failed SQLite integrity_check.");
-    std::cout << "Created pre-migration backup: " << backupPath.string() << std::endl;
+    std::cout << "Created pre-migration backup: " << backupPath.u8string() << std::endl;
 }
 
 } // namespace
@@ -207,8 +228,13 @@ std::string Database::hash(const std::string& password, const std::string& salt)
     return encoded.str();
 }
 
-// Opens the local SQLite database, creating it on first run when needed.
-Database::Database() : Database(std::filesystem::path(PHONEBANK_DATA_DIR)) {}
+// Opens the local database using either the portable executable folder or configured dev path.
+Database::Database()
+#ifdef PHONEBANK_PORTABLE_RUNTIME
+    : Database(ExecutableDirectory()) {}
+#else
+    : Database(std::filesystem::path(PHONEBANK_DATA_DIR)) {}
+#endif
 
 // Opens the local SQLite database, creates its schema on first run, and migrates old data.
 Database::Database(const std::filesystem::path& dataDirectory) {
@@ -227,21 +253,21 @@ Database::Database(const std::filesystem::path& dataDirectory) {
     if (databaseExisted &&
         !std::filesystem::is_regular_file(databasePath, pathError))
         throw std::runtime_error("SQLite database path is not a regular file: " +
-                                 databasePath.string());
+                                 databasePath.u8string());
     if (pathError)
         throw std::runtime_error("Unable to check the SQLite database file: " +
                                  pathError.message());
     if (!std::filesystem::is_regular_file(schemaPath, pathError) || pathError)
-        throw std::runtime_error("Database schema not found: " + schemaPath.string());
+        throw std::runtime_error("Database schema not found: " + schemaPath.u8string());
 
     std::ifstream schemaFile(schemaPath);
     if (!schemaFile)
-        throw std::runtime_error("Unable to read database schema: " + schemaPath.string());
+        throw std::runtime_error("Unable to read database schema: " + schemaPath.u8string());
     std::ostringstream schema;
     schema << schemaFile.rdbuf();
 
-    std::cout << "Using SQLite database: " << databasePath.string() << std::endl;
-    const int openResult = sqlite3_open_v2(databasePath.string().c_str(), &db,
+    std::cout << "Using SQLite database: " << databasePath.u8string() << std::endl;
+    const int openResult = sqlite3_open_v2(databasePath.u8string().c_str(), &db,
                                            SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
                                                SQLITE_OPEN_FULLMUTEX,
                                            nullptr);
@@ -251,7 +277,7 @@ Database::Database(const std::filesystem::path& dataDirectory) {
             sqlite3_close(db);
         db = nullptr;
         throw std::runtime_error("Unable to open SQLite database " +
-                                 databasePath.string() + ": " + error);
+                                 databasePath.u8string() + ": " + error);
     }
     sqlite3_busy_timeout(db, 5000);
     try {

@@ -1,0 +1,10 @@
+/build/
+/backup-*/
+*.db
+*.db-*
+*.bak
+*.exe
+*.dll
+.env
+.env.*
+!.env.example

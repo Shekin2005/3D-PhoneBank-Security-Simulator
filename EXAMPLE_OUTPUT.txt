@@ -1,0 +1,140 @@
+
+=== PHONE LOCK SCREEN ===
+Tuesday, November 17 2026 02:20 AM
+Press ENTER to unlock; type lab for training or exit: Enter PIN: 
+=== SMARTPHONE ===
+Press ENTER to open Bank App
+1 Bank App
+2 Lock phone
+3 Exit
+Select: 
+=== BANK APP ===
+1 Create account
+2 Login
+3 Back
+Select: Fictional full name: Username: Fictional password (4+ characters): Account created.
+
+=== BANK APP ===
+1 Create account
+2 Login
+3 Back
+Select: 
+=== SMARTPHONE ===
+Press ENTER to open Bank App
+1 Bank App
+2 Lock phone
+3 Exit
+Select: 
+=== PHONE LOCK SCREEN ===
+Tuesday, November 17 2026 02:20 AM
+Press ENTER to unlock; type lab for training or exit: Fictional accounts only. Type TRAINING to authorize this local exercise: 
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: bob | Bob
+
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: bob #100001 Chequing $5000.00
+bob #100002 Savings $10000.00
+
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: Registered username: 1 Chequing / 2 Savings: Positive amount in cents (50000 = $500): Before $5000.00 After $5500.00
+
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: 
+=== PHONE LOCK SCREEN ===
+Tuesday, November 17 2026 02:20 AM
+Press ENTER to unlock; type lab for training or exit: Enter PIN: 
+=== SMARTPHONE ===
+Press ENTER to open Bank App
+1 Bank App
+2 Lock phone
+3 Exit
+Select: 
+=== BANK APP ===
+1 Create account
+2 Login
+3 Back
+Select: Username: Password: 
+=== CYBER BANK ===
+Chequing #100001 $5500.00
+Savings #100002 $10000.00
+1 Internal transfer
+2 Transfer to registered user
+3 Activity
+4 Logout
+Select: 
+=== BANK APP ===
+1 Create account
+2 Login
+3 Back
+Select: 
+=== SMARTPHONE ===
+Press ENTER to open Bank App
+1 Bank App
+2 Lock phone
+3 Exit
+Select: 
+=== PHONE LOCK SCREEN ===
+Tuesday, November 17 2026 02:20 AM
+Press ENTER to unlock; type lab for training or exit: Fictional accounts only. Type TRAINING to authorize this local exercise: 
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: Restored balance: $5000.00
+
+=== HACKER TRAINING TERMINAL ===
+1 Registered customers
+2 Account numbers and balances
+3 Credential security
+4 Add fictional money
+5 Remove fictional money
+6 Transaction history
+7 Security logs
+8 Restore last modification
+9 Back
+Select: 
+=== PHONE LOCK SCREEN ===
+Tuesday, November 17 2026 02:20 AM
+Press ENTER to unlock; type lab for training or exit: 

@@ -67,8 +67,12 @@ long long ParseAmount(const std::string& text) {
 }
 
 // Initializes the hacker UI and pentest terminal.
+#ifdef __EMSCRIPTEN__
+HackerUI::HackerUI(Database& database) : db(database), terminal(database) {}
+#else
 HackerUI::HackerUI(Database& database, ApiServer& apiServer)
     : db(database), terminal(database, apiServer) {}
+#endif
 
 // Ends training authorization and resets the mode.
 void HackerUI::ResetAuthorization() {
@@ -728,6 +732,10 @@ void HackerUI::DrawPentestTools(Rectangle panel) {
     const float half = (panel.width - 50.0f * s) / 2.0f;
     const float left = panel.x + 23.0f * s;
     const float right = left + half + 4.0f * s;
+#ifdef __EMSCRIPTEN__
+    if (UIComponents::Button(Row(panel, 122.0f), "Check database integrity", enabled, Color{31, 123, 74, 255}))
+        terminal.RunChecks();
+#else
     if (UIComponents::Button(Row(panel, 122.0f), "Run API and database checks", enabled,
                              Color{31, 123, 74, 255}))
         terminal.RunChecks();
@@ -740,6 +748,8 @@ void HackerUI::DrawPentestTools(Rectangle panel) {
     if (UIComponents::Button(Row(panel, 223.0f), "Nikto: local HTTP checks", enabled,
                              Color{34, 102, 67, 255}))
         terminal.RunTool(SecurityTool::Nikto);
+
+#endif
     if (UIComponents::Button({left, panel.y + 274.0f * s, half, 38.0f * s},
                              "Generate report", enabled, Color{91, 91, 42, 255}))
         terminal.GenerateReport();
@@ -747,11 +757,16 @@ void HackerUI::DrawPentestTools(Rectangle panel) {
                              "Back to exercises", true, Color{55, 72, 61, 255}))
         showPentestTools = false;
 
+#ifdef __EMSCRIPTEN__
+    UIComponents::DrawLabel(left, panel.y + 325.0f * s, "Database in this browser", 11, Color{138, 187, 150, 255});
+#else
     UIComponents::DrawLabel(left, panel.y + 325.0f * s,
                             "API: " + terminal.ApiStatus(), 11, Color{138, 187, 150, 255});
     UIComponents::DrawLabel(left, panel.y + 346.0f * s,
                             "Fixed target 127.0.0.1 only; no shell or custom targets.", 11,
                             Color{138, 187, 150, 255});
+
+#endif
     const float outputY = panel.y + 375.0f * s;
     const float outputHeight = std::max(80.0f * s, panel.y + panel.height - outputY - 40.0f * s);
     DrawRectangleRounded({left, outputY, panel.width - 46.0f * s, outputHeight},
@@ -1085,7 +1100,11 @@ void HackerUI::ExecuteCommand(const std::string& input) {
         AddOutput("commands: customers, accounts, security, select <username>");
         AddOutput("inspect, account <chequing|savings>, transactions, logs, restore");
         AddOutput("simulate <increase|decrease> <dollars>");
+#ifdef __EMSCRIPTEN__
+        AddOutput("test | report");
+#else
         AddOutput("test | scan <nmap|curl|nikto> | report");
+#endif
         AddOutput("Scanners accept no custom targets or shell commands.");
         message = "Manual command help displayed.";
         messageSuccess = true;
@@ -1148,9 +1167,12 @@ void HackerUI::ExecuteCommand(const std::string& input) {
     if (action == "restore") { RestoreLastSimulation(); return; }
     if (action == "test") {
         if (!terminal.RunChecks()) AddOutput(terminal.Status());
+#ifndef __EMSCRIPTEN__
         else AddOutput("Started actual local API and database security checks.");
+#endif
         return;
     }
+#ifndef __EMSCRIPTEN__
     if (action == "scan") {
         std::string tool;
         parser >> tool;
@@ -1164,6 +1186,7 @@ void HackerUI::ExecuteCommand(const std::string& input) {
         AddOutput(terminal.Status());
         return;
     }
+#endif
     if (action == "report") {
         if (!terminal.GenerateReport()) AddOutput(terminal.Status());
         else AddOutput("Generating a report from completed test results...");

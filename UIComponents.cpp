@@ -2,6 +2,37 @@
 #include "UIComponents.h"
 #include <algorithm>
 #include <cmath>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <cstdlib>
+EM_ASYNC_JS(char*, EditTouchField, (const char* label, const char* current, int secret), {
+    const dialog = document.createElement('dialog');
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    const caption = document.createElement('label');
+    caption.textContent = UTF8ToString(label);
+    const field = document.createElement('input');
+    field.type = secret ? 'password' : 'text';
+    field.value = UTF8ToString(current);
+    field.maxLength = 64;
+    caption.append(field);
+    const done = document.createElement('button');
+    done.value = 'save'; done.textContent = 'Done';
+    form.append(caption, done);
+    dialog.append(form);
+    document.body.append(dialog);
+    const result = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    // Keep typing in the form out of raylib's canvas keyboard queue.
+    for (const type of ['keydown','keypress','keyup'])
+        dialog.addEventListener(type, event => event.stopPropagation());
+    dialog.showModal();
+    field.focus();
+    await result;
+    const value = dialog.returnValue === 'save' ? stringToNewUTF8(field.value) : 0;
+    dialog.remove();
+    return value;
+});
+#endif
 
 namespace UIComponents {
 namespace {
@@ -102,6 +133,15 @@ bool TextField(Rectangle bounds, const char* label, std::string& value, bool& fo
     const bool clicked = mousePressed && CheckCollisionPointRec(pointer, bounds);
     if (mousePressed && !clicked) focused = false;
     if (clicked) focused = true;
+#ifdef __EMSCRIPTEN__
+    if (clicked && EM_ASM_INT({ return matchMedia('(pointer: coarse)').matches; })) {
+        if (char* entered = EditTouchField(label, value.c_str(), secret)) {
+            value.assign(entered);
+            std::free(entered);
+        }
+        while (GetCharPressed() > 0) {}
+    }
+#endif
     DrawRectangleRounded(bounds, 0.12f, 6, Color{22, 29, 36, 255});
     DrawRectangleRoundedLinesEx(bounds, 0.12f, 6, focused ? 2.0f : 1.0f,
                                 focused ? Color{73, 198, 161, 255} : Color{64, 77, 86, 255});

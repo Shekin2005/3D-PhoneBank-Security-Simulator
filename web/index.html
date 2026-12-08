@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D PhoneBank Security Simulator</title>
+<style>
+*{box-sizing:border-box}body{background:#080e14;color:#d1e2e4;margin:0;font:16px system-ui,sans-serif}main{margin:auto;max-width:1600px}canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;outline:0}footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem;flex-wrap:wrap}details{max-width:52rem}summary{cursor:pointer;color:#a3e8ce}#status{font-size:.9rem}button{font:inherit} 
+</style>
+<main><canvas id="canvas" width="1440" height="900" tabindex="0" aria-label="Interactive 3D phone and workstation"></canvas>
+<footer><details><summary>Demo login and controls</summary><p>Unlock the phone with PIN <b>1234</b>. Open Bank App and sign in as <b>nova</b>, <b>she</b> or <b>Shekin</b> with password <b>PhoneBankDemo</b>. Choose “Create a new account” to register. The Workstation tab opens the training exercises.</p><p>Your changes are stored in this browser profile. Wait for “Saved on this browser” before closing. For easier use on a phone, rotate to landscape.</p></details><span role="status" id="status">Opening your simulator…</span></footer></main>
+<script>
+const statusLine = document.querySelector('#status');
+var Module = {
+  canvas: document.querySelector('#canvas'),
+  fail(message) { statusLine.textContent = message; },
+  onAbort(reason) { this.fail('Simulator stopped: ' + reason); },
+  preRun: [function() {
+    Module.addRunDependency('browser-db');
+    Module.FS.mkdir('/phonebank');
+    Module.FS.mount(Module.IDBFS, {}, '/phonebank');
+    Module.FS.syncfs(true, error => {
+      if (error) return Module.fail('Unable to open browser storage: ' + error);
+      Module.removeRunDependency('browser-db');
+    });
+  }],
+  async saveDatabase() {
+    statusLine.textContent = 'Saving…';
+    await new Promise(resolve => Module.FS.syncfs(false, error => {
+      Module.dirty = !!error;
+      statusLine.textContent = error ? 'Save failed. Keep this tab open to retry.' : 'Saved on this browser';
+      resolve();
+    }));
+  }
+};
+window.addEventListener('beforeunload', event => {
+  if (Module.dirty) { event.preventDefault(); event.returnValue = ''; }
+});
+navigator.locks.request('3d-phonebank-database', {ifAvailable:true}, async lock => {
+  if (!lock) return Module.fail('Close the other simulator tab, then reload this page.');
+  const script = document.createElement('script');
+  script.src = 'phonebank.js';
+  script.onerror = () => Module.fail('Could not load the simulator. Reload to try again.');
+  document.body.append(script);
+  await new Promise(() => {});
+}).catch(error => Module.fail('Browser storage unavailable: ' + error));
+</script></html>

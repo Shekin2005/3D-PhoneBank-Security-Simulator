@@ -825,14 +825,14 @@ void BankUI::DrawInternalTransfer(Rectangle panel) {
                                  sourceAccountId == 0 ? "Choose source account" :
                                      "From #" + (sourceAccountId > 0 ?
                                          db.account(sourceAccountId).number : ""),
-                                 !selectingDestination, Color{43, 112, 99, 255}))
+                                 true, Color{43, 112, 99, 255}))
             selectingDestination = false;
         if (UIComponents::Button({panel.x + 27.0f * s + halfWidth, panel.y + 112.0f * s,
                                   halfWidth, 40.0f * s},
                                  destinationAccountId == 0 ? "Choose destination" :
                                      "To #" + (destinationAccountId > 0 ?
                                          db.account(destinationAccountId).number : ""),
-                                 selectingDestination, Color{43, 112, 99, 255}))
+                                 sourceAccountId > 0, Color{43, 112, 99, 255}))
             selectingDestination = true;
         if (UIComponents::TextField(Row(panel, 166.0f), "AMOUNT IN DOLLARS",
                                     amount, amountFocused)) {

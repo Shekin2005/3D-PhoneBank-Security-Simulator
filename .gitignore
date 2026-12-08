@@ -8,3 +8,7 @@
 .env
 .env.*
 !.env.example
+
+/build-web/
+/dist/
+!/web/seed.db

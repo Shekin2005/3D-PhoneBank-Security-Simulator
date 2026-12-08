@@ -1,8 +1,13 @@
 // Implements SQLite storage, schema migration, and banking operations.
 #include "Database.h"
 
+#ifdef __EMSCRIPTEN__
+#include "web/BrowserCrypto.h"
+#define RAND_bytes BrowserRandom
+#else
 #include <openssl/evp.h>
 #include <openssl/rand.h>
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -216,10 +221,14 @@ void CreateVerifiedBackup(sqlite3* source, const std::filesystem::path& database
 // Derives PBKDF2-HMAC-SHA256 from password and salt.
 std::string Database::hash(const std::string& password, const std::string& salt) {
     unsigned char output[32]{};
+#ifdef __EMSCRIPTEN__
+    if (!BrowserHash(password.data(), password.size(), salt.data(), salt.size(), output))
+#else
     if (!PKCS5_PBKDF2_HMAC(password.c_str(), static_cast<int>(password.size()),
                            reinterpret_cast<const unsigned char*>(salt.data()),
                            static_cast<int>(salt.size()), 210000, EVP_sha256(),
                            sizeof(output), output))
+#endif
         throw std::runtime_error("Password hashing failed.");
     std::ostringstream encoded;
     for (unsigned char byte : output)
@@ -279,6 +288,12 @@ Database::Database(const std::filesystem::path& dataDirectory) {
         throw std::runtime_error("Unable to open SQLite database " +
                                  databasePath.u8string() + ": " + error);
     }
+#ifdef __EMSCRIPTEN__
+    sqlite3_commit_hook(db, [](void*) {
+        EM_ASM({ Module.dirty = true; });
+        return 0;
+    }, nullptr);
+#endif
     sqlite3_busy_timeout(db, 5000);
     try {
         const auto version = query("PRAGMA user_version");

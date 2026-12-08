@@ -44,7 +44,9 @@ private:
     CameraController camera;
     Smartphone3D environment;
     BankUI bankUI;
+#ifndef __EMSCRIPTEN__
     ApiServer apiServer;
+#endif
     HackerUI hackerUI;
     RenderTexture2D phoneTexture{};
     RenderTexture2D workstationTexture{};

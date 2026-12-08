@@ -924,3 +924,13 @@ https://github.com/Shekin2005/3D-PhoneBank-Security-Simulator
 ---
 
 **3D PhoneBank Security Simulator — An educational integration of interactive computer graphics, digital banking, persistent databases, and cybersecurity training.**
+
+## Browser edition
+
+The Pages build compiles the 3D renderer and banking screens to WebAssembly with Emscripten 3.1.74. Use device PIN `1234`. The three fictional historical logins are `nova`, `she`, and `Shekin`. Each uses the public demo password `PhoneBankDemo`. New registrations have their own passwords.
+
+Each browser profile receives a copy of the historical SQLite database on its first visit. IndexedDB stores registrations, balances, recipients and transaction history on that device. Wait for **Saved on this browser** before closing. Clearing site data removes local changes. One tab at a time can edit the database.
+
+The browser workstation supports guided exercises, training balance changes and restoration, and local checks for SQLite integrity, foreign-key references and transaction amounts. The desktop edition also includes its Windows loopback API and command-line tools.
+
+With Emscripten 3.1.74 activated, run `bash web/build.sh` to generate the static site in `dist/`. GitHub Actions builds and deploys that directory on pushes to main.

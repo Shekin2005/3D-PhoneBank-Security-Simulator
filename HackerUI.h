@@ -2,7 +2,11 @@
 #pragma once
 
 #include "Database.h"
+#ifdef __EMSCRIPTEN__
+#include "web/BrowserChecks.h"
+#else
 #include "PentestTerminal.h"
+#endif
 #include "raylib.h"
 #include <string>
 #include <vector>
@@ -11,7 +15,11 @@
 class HackerUI {
 public:
     // Initializes the training UI and its pentest terminal.
+#ifdef __EMSCRIPTEN__
+    explicit HackerUI(Database& database);
+#else
     HackerUI(Database& database, ApiServer& apiServer);
+#endif
     // Dispatches authorization, guided, manual, and event views.
     void Draw(Rectangle panel);
     // Ends authorization and returns to the training chooser.
@@ -65,7 +73,11 @@ private:
     long long ReadAmount() const;
 
     Database& db;
+#ifdef __EMSCRIPTEN__
+    BrowserChecks terminal;
+#else
     PentestTerminal terminal;
+#endif
     bool authorized = false;
     Mode mode = Mode::Choose;
     GuidedScreen guidedScreen = GuidedScreen::Customers;

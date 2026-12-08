@@ -1,9 +1,18 @@
 // Implements the application window loop and synchronized 3D/UI views.
 #include "Renderer.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "UIComponents.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+
+#ifdef __EMSCRIPTEN__
+EM_ASYNC_JS(void, FlushBrowserDatabase, (), {
+    await Module.saveDatabase();
+});
+#endif
 
 namespace {
 constexpr int phoneTextureWidth = 540;
@@ -46,7 +55,11 @@ bool Contains(Rectangle bounds, Vector2 point) {
 
 // Initializes the 3D and UI renderer dependencies.
 Renderer::Renderer(Database& database)
+#ifdef __EMSCRIPTEN__
+    : bankUI(database), hackerUI(database) {}
+#else
     : bankUI(database), apiServer(database), hackerUI(database, apiServer) {}
+#endif
 
 // Reallocates the scene texture for viewport changes.
 bool Renderer::EnsureSceneTexture(Rectangle viewport) {
@@ -293,7 +306,12 @@ void Renderer::DrawScene() {
 // Creates the window and runs the application loop.
 int Renderer::Run() {
     // Create the window and render targets before loading optional fonts.
+#ifdef __EMSCRIPTEN__
+    // CSS scales the fixed canvas and its input coordinates together.
+    SetConfigFlags(0);
+#else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
+#endif
     InitWindow(1440, 900, "PhoneBankSimulator - 3D Training Range");
     if (!IsWindowReady()) return 1;
     SetWindowMinSize(900, 640);
@@ -332,7 +350,9 @@ int Renderer::Run() {
 
     // Start the scene focused on the phone and keep the API running with the window.
     camera.Focus(Smartphone3D::PhoneFocus(), 2.45f);
+#ifndef __EMSCRIPTEN__
     apiServer.Start();
+#endif
     int result = 0;
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_F11)) ToggleFullscreen();
@@ -343,10 +363,17 @@ int Renderer::Run() {
             break;
         }
         DrawScene();
+#ifdef __EMSCRIPTEN__
+        if (EM_ASM_INT({ return !!Module.dirty; })) {
+            FlushBrowserDatabase();
+        }
+#endif
     }
 
     // Release every resource that was created during startup.
+#ifndef __EMSCRIPTEN__
     apiServer.Stop();
+#endif
     environment.Shutdown();
     if (sceneTexture.id != 0) UnloadRenderTexture(sceneTexture);
     UnloadRenderTexture(phoneTexture);

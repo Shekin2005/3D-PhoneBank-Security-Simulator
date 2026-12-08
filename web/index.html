@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D PhoneBank Security Simulator</title>
 <style>
-*{box-sizing:border-box}body{background:#080e14;color:#d1e2e4;margin:0;font:16px system-ui,sans-serif}main{margin:auto;max-width:1600px}canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;outline:0}footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem;flex-wrap:wrap}details{max-width:52rem}summary{cursor:pointer;color:#a3e8ce}#status{font-size:.9rem}button{font:inherit} 
+*{box-sizing:border-box}body{background:#080e14;color:#d1e2e4;margin:0;font:16px system-ui,sans-serif}main{margin:auto;max-width:1600px}canvas{touch-action:none;display:block;width:100%;height:auto;aspect-ratio:8/5;outline:0}footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem;flex-wrap:wrap}details{max-width:52rem}summary{cursor:pointer;color:#a3e8ce}#status{font-size:.9rem}button{font:inherit} 
 </style>
 <main><canvas id="canvas" width="1440" height="900" tabindex="0" aria-label="Interactive 3D phone and workstation"></canvas>
 <footer><details><summary>Demo login and controls</summary><p>Unlock the phone with PIN <b>1234</b>. Open Bank App and sign in as <b>nova</b>, <b>she</b> or <b>Shekin</b> with password <b>PhoneBankDemo</b>. Choose “Create a new account” to register. The Workstation tab opens the training exercises.</p><p>Your changes are stored in this browser profile. Wait for “Saved on this browser” before closing. For easier use on a phone, rotate to landscape.</p></details><span role="status" id="status">Opening your simulator…</span></footer></main>
@@ -30,6 +30,30 @@ var Module = {
     }));
   }
 };
+// Keep short taps intact even if down and up arrive between rendered frames.
+const pointerEvents = [];
+let pointerPosition = {x:-100, y:-100};
+function locate(event) {
+  const bounds = Module.canvas.getBoundingClientRect();
+  return {
+    x:(event.clientX - bounds.left) * Module.canvas.width / bounds.width,
+    y:(event.clientY - bounds.top) * Module.canvas.height / bounds.height
+  };
+}
+for (const type of ['pointermove','pointerdown','pointerup','pointercancel','pointerleave']) {
+  Module.canvas.addEventListener(type, event => {
+    if (!event.isPrimary) return;
+    pointerPosition = locate(event);
+    if (type === 'pointerleave' || type === 'pointercancel') pointerPosition = {x:-100, y:-100};
+    if (type === 'pointerdown' && event.button === 0) {
+      Module.canvas.setPointerCapture(event.pointerId);
+      pointerEvents.push({...pointerPosition, edge:1});
+    }
+    if ((type === 'pointerup' && event.button === 0) || type === 'pointercancel')
+      pointerEvents.push({...pointerPosition, edge:2});
+  });
+}
+Module.nextPointer = () => pointerEvents.shift() || pointerPosition;
 window.addEventListener('beforeunload', event => {
   if (Module.dirty) { event.preventDefault(); event.returnValue = ''; }
 });

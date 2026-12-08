@@ -9,6 +9,12 @@
 #include <iostream>
 
 #ifdef __EMSCRIPTEN__
+EM_JS(int, ReadBrowserPointer, (float* x, float* y), {
+    const event = Module.nextPointer();
+    HEAPF32[x >> 2] = event.x;
+    HEAPF32[y >> 2] = event.y;
+    return event.edge || 0;
+});
 EM_ASYNC_JS(void, FlushBrowserDatabase, (), {
     await Module.saveDatabase();
 });
@@ -79,9 +85,16 @@ bool Renderer::EnsureSceneTexture(Rectangle viewport) {
 // Synchronizes 3D input and draws both UI surfaces.
 void Renderer::DrawScene() {
     const AppLayout layout = GetLayout();
+#ifdef __EMSCRIPTEN__
+    Vector2 mouse{};
+    const int edge = ReadBrowserPointer(&mouse.x, &mouse.y);
+    const bool mousePressed = edge == 1;
+    const bool mouseReleased = edge == 2;
+#else
     const Vector2 mouse = GetMousePosition();
     const bool mousePressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     const bool mouseReleased = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+#endif
     const float mouseWheel = GetMouseWheelMove();
     const float screenWidth = static_cast<float>(GetScreenWidth());
     const float screenHeight = static_cast<float>(GetScreenHeight());
